@@ -1,7 +1,8 @@
 import type {Response} from 'express'
+import {z} from 'zod'
 
 import { AuthenticateRequest } from "../../middleware/authenticateAccessToken";
-import { getAllProducts } from './products.service';
+import { getAllProducts, getProduct } from './products.service';
 
 export async function getAllProductsController(req: AuthenticateRequest, res: Response){
     const userId = req.user?.userId ?? null
@@ -22,5 +23,30 @@ export async function getAllProductsController(req: AuthenticateRequest, res: Re
         console.log(error)
 
         return res.status(500).json({error: 'Failed to fetch all products'})
+    }
+}
+
+export async function getProductController(req: AuthenticateRequest, res: Response){
+    const result = z.uuid().safeParse(req.params.id)
+
+    if(!result.success) {
+        return res.status(400).json({error: 'Invalid product ID'})
+    }
+    
+    const productId = result.data
+    
+    try{
+        const productResult = await getProduct(productId)
+
+        if(!productResult){
+            return res.status(404).json({message: 'Product not found'})
+        }
+
+        return res.status(200).json({product: productResult})
+
+    }catch (error){
+        console.log(error)
+
+        return res.status(500).json({error: 'Failed to fetch product'})
     }
 }

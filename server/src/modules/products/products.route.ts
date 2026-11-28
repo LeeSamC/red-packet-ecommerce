@@ -1,9 +1,11 @@
 import {Router} from 'express'
 import { optionalAuthenticateToken } from '../../middleware/optionalAuthenticateToken'
-import { getAllProductsController } from './products.controller'
+import { getAllProductsController, getProductController } from './products.controller'
 
 const router = Router()
 
 router.get('/all', optionalAuthenticateToken, getAllProductsController)
+
+router.get('/:id', optionalAuthenticateToken, getProductController)
 
 export default router

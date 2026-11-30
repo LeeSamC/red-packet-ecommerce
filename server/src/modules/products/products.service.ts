@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, and } from "drizzle-orm";
 import { db } from "../../db";
 import { categories, products, users, media, productMedia } from "../../db/schema";
 
@@ -8,6 +8,7 @@ export async function getAllProducts(limit: number, offset: number){
     const allProducts = await db.select({
         productId: products.id,
         name: products.name,
+        description: products.description,
         price: products.price,
         units: products.units,
         status: products.status,
@@ -84,6 +85,7 @@ export async function getProduct(productId: string){
     const [product] = await db.select({
         productId: products.id,
         name: products.name,
+        description: products.description,
         price: products.price,
         units: products.units,
         status: products.status,
@@ -142,3 +144,56 @@ export async function getProduct(productId: string){
     }
 
 }
+
+export async function addProduct(userId: string, name: string, price: string, units: number, categoryId: string, description?: string){
+    const user = await db.query.users.findFirst({where:
+        eq(users.id, userId)
+    })
+
+    if(!user){
+        return null
+    }
+
+    const [newProduct] = await db.insert(products).values({
+        name,
+        description,
+        categoryId,
+        ownerId: user.id,
+        price,
+        units,
+        status: units > 0 ? 'in_stock': 'out_of_stock',
+        updatedAt: new Date()
+    })
+    .returning()
+
+    return newProduct ?? null
+}
+
+export async function editProduct(userId: string, productId: string, name?: string, price?: string, units?: number, description?: string){
+    const changes: Partial<typeof products.$inferInsert> = {
+        name,
+        description,
+        price,
+        units,
+        updatedAt: new Date()
+    }
+
+    if(units !== undefined) {
+        changes.status = units > 0 
+            ? 'in_stock'
+            : 'out_of_stock'
+    }
+
+    const [updatedProduct]  = await db.update(products)
+        .set(changes)
+        .where(
+            and(
+                eq(products.id, productId),
+                eq(products.ownerId, userId)
+            )
+        )
+        .returning()
+
+    return updatedProduct ?? null
+}
+

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { db } from "../../db";
 import { cartItems, carts, products, users } from "../../db/schema";
 
@@ -85,11 +85,84 @@ export async function addToCart(userId: string, productId: string, quantity: num
             quantity: sql`${cartItems.quantity} + ${quantity}`
         },
         setWhere: sql`
-            ${cartItems.quantity} + ${quantity} <= ${products.units}
+            ${cartItems.quantity} + ${quantity} <= ${product.units}
         `
     })
     .returning()
 
 
     return cartProduct ?? null
+}
+
+export async function editCartItem(userId: string, cartItemId: string, quantity: number){
+    if(!Number.isInteger(quantity) || quantity < 1 || quantity > 2147483647){
+        return null
+    }
+
+    const [item] = await db.select({
+        cartId: carts.id,
+        units: products.units,
+        status: products.status
+    })
+    .from(cartItems)
+    .innerJoin(
+        carts,
+        eq(cartItems.cartId, carts.id)
+    )
+    .innerJoin(
+        products,
+        eq(cartItems.productId, products.id)
+    )
+    .where(
+        and(
+            eq(cartItems.id, cartItemId),
+            eq(carts.userId, userId)
+        )
+    )
+    .limit(1)
+
+    if(!item){
+        return null
+    }
+
+    if(item.status !== 'in_stock' || quantity > item.units){
+        return null
+    }
+
+    const [updatedItem] = await db.update(cartItems).set({
+        quantity
+    })
+    .where(
+        and(
+            eq(cartItems.id, cartItemId),
+            eq(cartItems.cartId, item.cartId)
+        )
+    )
+    .returning()
+
+    return updatedItem ?? null
+}
+
+export async function deleteCartItem(userId: string, cartItemId: string){
+    const user = await db.query.users.findFirst({where: eq(users.id, userId)})
+
+    if(!user){
+        return null
+    }
+
+    const cart = await db.query.carts.findFirst({where: eq(carts.userId, user.id)})
+
+    if(!cart){
+        return null
+    }
+
+    const [deletedItem]= await db.delete(cartItems).where(
+        and(
+            eq(cartItems.cartId, cart.id),
+            eq(cartItems.id, cartItemId)
+        )
+    )
+    .returning()
+
+    return deletedItem ?? null
 }

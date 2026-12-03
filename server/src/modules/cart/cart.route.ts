@@ -1,11 +1,15 @@
 import {Router} from 'express'
 import { authenticateAccessToken } from '../../middleware/authenticateAccessToken'
-import { addToCartController, getCartController } from './cart.controller'
+import { addToCartController, deleteCartItemController, editCartItemController, getCartController } from './cart.controller'
 
 const router = Router()
 
-router.get('/:id', authenticateAccessToken, getCartController)
+router.get('/', authenticateAccessToken, getCartController)
 
-router.get('/:id', authenticateAccessToken, addToCartController)
+router.post('/', authenticateAccessToken, addToCartController)
+
+router.patch('/', authenticateAccessToken, editCartItemController)
+
+router.delete('/',authenticateAccessToken, deleteCartItemController)
 
 export default router

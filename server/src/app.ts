@@ -5,6 +5,8 @@ import cookieParser from 'cookie-parser'
 import authRoutes from './modules/auth/auth.routes'
 import productRoutes from './modules/products/products.route'
 import cartRoutes from './modules/cart/cart.route'
+import orderRoutes from './modules/orders/order.routes'
+
 
 const app = express()
 
@@ -28,6 +30,7 @@ app.use(cookieParser(cookieSecret))
 app.use('/api/auth', authRoutes)
 app.use('/api/products', productRoutes)
 app.use('/api/cart', cartRoutes)
+app.use('/api/order', orderRoutes)
 
 app.get('/api/health', (req,res) => {
     res.json({

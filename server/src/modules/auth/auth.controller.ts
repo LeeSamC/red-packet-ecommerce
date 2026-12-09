@@ -1,7 +1,7 @@
 import type {CookieOptions, Request, Response} from 'express'
 import {success, z} from 'zod'
 
-import { login, logout, refresh, register } from './auth.service'
+import { getCurrentUser, login, logout, refresh, register } from './auth.service'
 import { AuthenticateRequest } from '../../middleware/authenticateAccessToken'
 
 const loginSchema = z.object({
@@ -134,6 +134,27 @@ export async function registrationController(req: Request, res: Response){
     }
 }
 
+
+export async function getCurrentUserController(req: AuthenticateRequest, res: Response){
+    res.setHeader('Cache-Control', 'no-store')
+
+    if(!req.user){
+        return res.status(401).json({message: 'Authentication required'})
+    }
+
+    try{
+        const user = await getCurrentUser(req.user.userId)
+
+        if(!user){
+            return res.status(401).json({message: 'User no longer exists'})
+        }
+
+        return res.status(200).json({user})
+    }catch(error){
+        console.error(error)
+        return res.status(500).json({message: 'Failed to fetch current user'})
+    }
+}
 
 export async function logoutController(req: AuthenticateRequest, res: Response){
     const user = req.user

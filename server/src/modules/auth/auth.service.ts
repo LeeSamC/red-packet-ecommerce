@@ -66,7 +66,7 @@ export async function login({username, password}: loginInput){
         accessToken,
         refreshToken,
         user: {
-            id: user.id,
+            userId: user.id,
             username: user.username,
             firstName: user.firstName,
             lastName: user.lastName
@@ -138,6 +138,20 @@ export async function register({firstName, lastName, username, password}: regist
     }
 
 
+}
+
+export async function getCurrentUser(userId: string) {
+    const [user] = await db.select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        username: users.username
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+
+    return user ?? null
 }
 
 export async function logout(sessionId: string) {

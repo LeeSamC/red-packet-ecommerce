@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, afterAll } from "vitest";
 import request from 'supertest'
 
 import { db, pool } from "../../src/db";
-import { categories, products, users } from "../../src/db/schema";
+import { categories, media, productMedia, products, users } from "../../src/db/schema";
 import app from "../../src/app";
 
 import { randomUUID } from "node:crypto";
@@ -14,6 +14,7 @@ describe('products API with PostgreSQL', () => {
     let ownerId: string
     let categoryId: string
     let usernames: string[]
+    let mediaIds: string[]
 
     async function registerUser() {
         const username = `product_${randomUUID()}`
@@ -65,6 +66,7 @@ describe('products API with PostgreSQL', () => {
 
     beforeEach(async () => {
         usernames = []
+        mediaIds = []
         categoryId = randomUUID()
 
         await db.insert(categories).values({
@@ -79,6 +81,10 @@ describe('products API with PostgreSQL', () => {
     })
 
     afterEach(async () => {
+        if(mediaIds.length > 0){
+            await db.delete(media).where(inArray(media.id, mediaIds))
+        }
+
         if(usernames.length > 0) {
             await db.delete(users).where(
                 inArray(users.username, usernames)
@@ -218,6 +224,42 @@ describe('products API with PostgreSQL', () => {
             .expect(400)
 
         expect(response.body.error).toBe('Invalid product ID')
+    })
+
+    it('returns the same flat media items in list and detail responses', async () => {
+        const product = await seedProduct()
+        const mediaId = randomUUID()
+        mediaIds.push(mediaId)
+
+        await db.insert(media).values({
+            id: mediaId,
+            uploadedBy: ownerId,
+            storageKey: `test/${mediaId}.jpg`,
+            mimeType: 'image/jpeg'
+        })
+        await db.insert(productMedia).values({
+            productId: product.id,
+            mediaId,
+            position: 0,
+            altText: 'Desk lamp'
+        })
+
+        const detail = await request(app).get(`/api/products/${product.id}`).expect(200)
+        const list = await request(app).get('/api/products/all').expect(200)
+        const listedProduct = list.body.products.find(
+            (item: {productId: string}) => item.productId === product.id
+        )
+
+        expect(detail.body.product.media).toEqual([{
+            id: mediaId,
+            storageKey: `test/${mediaId}.jpg`,
+            mimeType: 'image/jpeg',
+            width: null,
+            height: null,
+            position: 0,
+            altText: 'Desk lamp'
+        }])
+        expect(listedProduct.media).toEqual(detail.body.product.media)
     })
 
     it('return 404 for a product that does not exists', async () => {

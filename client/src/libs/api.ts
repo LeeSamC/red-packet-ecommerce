@@ -75,15 +75,14 @@ export async function api<T>(endpoint: string, options: ApiOptions = {}): Promis
     const isAuthEndpoint = 
         endpoint === '/auth/login' ||
         endpoint === '/auth/register' ||
-        endpoint === '/auth/refresh' ||
-        endpoint === '/auth/logout'
+        endpoint === '/auth/refresh'
 
     if(response.status === 401 && !isAuthEndpoint){
         const refreshed = await refreshAccessToken()
         if(refreshed){
             response = await makeRequest(endpoint, options)
         }else{
-            throw new Error('Session expired, Please login again')
+            throw new ApiError('Session expired, Please login again', 401)
         }
     }
     

@@ -140,7 +140,7 @@ export async function getProduct(productId: string){
 
     return {
         ...product,
-        media: mediaRows
+        media: mediaRows.map(row => row.media)
     }
 
 }

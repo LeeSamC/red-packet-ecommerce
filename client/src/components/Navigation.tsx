@@ -1,7 +1,9 @@
-import {useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent} from 'react'
+import {useEffect, useLayoutEffect, useRef, type SyntheticEvent} from 'react'
 import {Link, NavLink, useLocation, useNavigate, useSearchParams} from 'react-router-dom'
-import {House, Search, X} from 'lucide-react'
+import {House, Menu, Package, Search, ShoppingBag, X} from 'lucide-react'
 import { useAuthStore } from '../store/auth.store'
+import { useGetCart } from '../modules/cart/hooks/useCart'
+import { useLogoutUser } from '../modules/auth/hooks/useAuth'
 
 
 export function SideBarLinks({onNavigate}: {onNavigate?: () => void}) {
@@ -31,7 +33,7 @@ function SiteSearch() {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
         const query = String(data.get('q') ?? '').trim()
-        navigate(query ? `/?${new URLSearchParams({q: query})}` : '/')
+        navigate(query ? `/?${new URLSearchParams({q: query})}#products` : '/')
     }
 
     return (
@@ -47,7 +49,7 @@ function SiteSearch() {
                 maxLength={100}
                 defaultValue={term}
                 aria-label='Search'
-                placeholder='Search'
+                placeholder='Search Red Packet'
                 className='min-w-0 flex-1 rounded-1-lg px-3 py-2.5'
             />
 
@@ -65,11 +67,13 @@ function SiteSearch() {
 export default function Navigation() {
     const user = useAuthStore(state => state.user)
     const isInitialized = useAuthStore(state => state.isInitialized)
-    const logout = useAuthStore(state => state.logout)
+    const logout = useLogoutUser()
+    const cart = useGetCart()
     const location = useLocation()
     const drawer = useRef<HTMLDialogElement>(null)
-    const [signingOut, setSigningOut] = useState(false)
-    const [signOutError, setSignOutError] = useState(false)
+    const signingOut = logout.isPending
+    const signOutError = logout.isError
+    const itemCount = cart.data?.cart.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0
 
     useEffect(() => {
         const desktop = window.matchMedia('(min-width: 48rem)')
@@ -82,24 +86,12 @@ export default function Navigation() {
         return () => desktop.removeEventListener('change', closeOnDesktop)
     }, [])
 
-    async function handleSignOut() {
-        setSignOutError(false)
-        setSigningOut(true)
-
-        try{
-            await logout()
-        }catch {
-            setSignOutError(true)
-        }finally{
-            setSigningOut(false)
-        }
-    }
-
     return (
         <header className='e-header'>
             <div className='flex items-center gap-2'>
-                <Link to='/' className='flex items-center gap-2 text-xl font-bold'>
-                    RED-PACKET
+                <button type='button' className='shop-menu-button' aria-label='Open navigation' onClick={() => drawer.current?.showModal()}><Menu size={22} /></button>
+                <Link to='/' className='shop-brand flex items-center gap-2 text-xl font-bold' aria-label='Red Packet home'>
+                    <span className='shop-brand-mark'><Package size={23} strokeWidth={1.8} /></span><span>RED<span className='shop-brand-dot'>·</span>PACKET</span>
                 </Link> 
             </div>
 
@@ -123,27 +115,28 @@ export default function Navigation() {
                             <p className='wrap-break-word font-semibold'>{user.firstName} {user.lastName}</p>
                             <p className='wrap-break-word text-sm text-(--muted)'>@{user.username}</p>
                             <Link
-                                to={`/users/${user.userId}`}
+                                to='/?cart=open'
                                 className='mt-3 block rounded-md px-3 py-2 hover:bg-(--inset)'
                             >
-                                Your profile
+                                Your shopping bag
                             </Link>
 
                             <button
                                 type='button'
                                 disabled={signingOut}
-                                onClick={handleSignOut}
-                                className='mt-3 full cursor-pointer rounded-md px-3 py-2 text-left hover:bg-(--inset)'
+                                onClick={() => logout.mutate()}
+                                className='mt-3 w-full cursor-pointer rounded-md px-3 py-2 text-left hover:bg-(--inset)'
                             >
                                 {signingOut ? 'Signing Out...' : 'Sign out'}
                             </button>
                         </div>
                     </>
                 ): (
-                    <Link to='/login' className='inline-flex min-h-11 items-center rounded-lg bg-(--text) px-4 text-sm font-bold text-(--canvas)'>
-                        Sign in
+                    <Link to='/?account=signin' className='shop-sign-in inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold'>
+                        <span>Hello, welcome<br /><strong>Sign in / Register</strong></span>
                     </Link>
                 ))}
+                <Link to='/?cart=open' className='shop-nav-bag' aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}><span><ShoppingBag size={24} /><span className='shop-bag-count'>{itemCount > 99 ? '99+' : itemCount}</span></span><strong>Bag</strong></Link>
             </div>
 
             {signOutError && (
@@ -154,16 +147,16 @@ export default function Navigation() {
 
             <dialog
                 ref={drawer}
-                id='tube-drawer'
-                className='tube-drawer'
-                aria-labelledby='tube-drawer-title'
+                id='shop-navigation-drawer'
+                className='e-drawer'
+                aria-labelledby='shop-navigation-title'
                 onClick={event => {
                     if(event.target === event.currentTarget) event.currentTarget.close()
                 }}
             >
                 <div className='min-h-full p-4'>
                     <div className='mb-3 flex items-center justify-between'>
-                        <h2 id='tube-drawer-title' className='tube-title text-xl font-semibold'>
+                        <h2 id='shop-navigation-title' className='e-title text-xl font-semibold'>
                             Menu
                         </h2>
 
@@ -178,6 +171,8 @@ export default function Navigation() {
                     </div>
 
                     <SideBarLinks onNavigate={() => drawer.current?.close()}/>
+                    <a href='/#collections' className='shop-mobile-link' onClick={() => drawer.current?.close()}>Shop by interest</a>
+                    <a href='/#products' className='shop-mobile-link' onClick={() => drawer.current?.close()}>Latest arrivals</a>
                 </div>
 
             </dialog>

@@ -132,7 +132,7 @@ export default function Navigation() {
                         </div>
                     </>
                 ): (
-                    <Link to='/?account=signin' className='shop-sign-in inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold'>
+                    <Link to='/login' className='shop-sign-in inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-bold'>
                         <span>Hello, welcome<br /><strong>Sign in / Register</strong></span>
                     </Link>
                 ))}

@@ -106,8 +106,8 @@
 .shop-product-copy { padding: 17px; }
 .shop-product-category { color: #8a6554; font-size: 10px; margin-bottom: 6px; }
 .shop-product-copy h3 { font-size: 14px; font-weight: 600; line-height: 1.45; min-height: 41px; overflow-wrap: anywhere; }
-.shop-product-copy h3 button { text-align: left; }
-.shop-product-copy h3 button:hover { text-decoration: underline; }
+.shop-product-copy h3 a { text-align: left; }
+.shop-product-copy h3 a:hover { text-decoration: underline; }
 .shop-product-seller { font-size: 10px; color: var(--shop-muted); margin-top: 7px; overflow-wrap: anywhere; }
 .shop-product-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; }
 .shop-product-bottom > strong { font-size: 20px; font-weight: 650; letter-spacing: -.5px; }

@@ -1,11 +1,10 @@
 import {useState} from 'react'
-import {ScrollRestoration, useSearchParams} from 'react-router-dom'
+import {Link, ScrollRestoration, useSearchParams} from 'react-router-dom'
 import {ArrowDown, ArrowRight, Check, ChevronLeft, ChevronRight, Headphones, LayoutGrid, Package, RefreshCw, SearchX, ShieldCheck, ShoppingBag, Sparkles, X} from 'lucide-react'
 import Navigation from '../components/Navigation'
 import AccountDialog from '../components/storefront/AccountDialog'
 import CartDrawer from '../components/storefront/CartDrawer'
 import ProductImage from '../components/storefront/ProductImage'
-import ShopDialog from '../components/storefront/ShopDialog'
 import {useGetAllProducts} from '../modules/product/hooks/useProduct'
 import {useAddToCart} from '../modules/cart/hooks/useCart'
 import type {Product} from '../modules/product/product.api'
@@ -24,7 +23,6 @@ const money = (value: string) => new Intl.NumberFormat('en-US', {style: 'currenc
 
 export default function Dashboard(){
     const [params, setParams] = useSearchParams()
-    const [selected, setSelected] = useState<Product | null>(null)
     const [notice, setNotice] = useState('')
     const user = useAuthStore(state => state.user)
     const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1)
@@ -62,7 +60,6 @@ export default function Dashboard(){
         setNotice('')
         add.reset()
         if(!user){
-            setSelected(null)
             updateParams({account: 'signin'})
             return
         }
@@ -134,8 +131,8 @@ export default function Dashboard(){
                     : filtered.length === 0 ? <div className='shop-state shop-catalog-state'><SearchX size={44} strokeWidth={1.2} /><h3>{products.length ? 'Let’s try another find.' : 'Good things are on their way.'}</h3><p>{products.length ? 'Try a different search or clear your filters to see more.' : 'There are no products on this page yet. Check back soon for new arrivals.'}</p>{(query || category || inStock) && <button className='shop-button shop-button-dark' onClick={() => updateParams({q: null, category: null, stock: null})}>Show all products</button>}</div>
                     : <div className={`shop-product-grid${productsQuery.isPlaceholderData ? ' shop-refreshing' : ''}`} aria-busy={productsQuery.isFetching}>
                         {filtered.map(product => <article className='shop-product-card' key={product.productId}>
-                            <button className='shop-product-preview' onClick={() => {add.reset(); setSelected(product)}} aria-label={`View ${product.name}`}><ProductImage product={product} /><span className={`shop-stock-badge${product.status === 'out_of_stock' ? ' shop-unavailable' : ''}`}>{product.status === 'in_stock' ? 'In stock' : 'Out of stock'}</span></button>
-                            <div className='shop-product-copy'><p className='shop-product-category'>{product.categoryName ?? 'Everyday finds'}</p><h3><button onClick={() => {add.reset(); setSelected(product)}}>{product.name}</button></h3><p className='shop-product-seller'>Sold by {product.ownerName}</p><div className='shop-product-bottom'><strong>{money(product.price)}</strong><button className='shop-add-button' disabled={add.isPending || productsQuery.isPlaceholderData || product.status !== 'in_stock' || product.units < 1} onClick={() => addToBag(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17} /><span>{add.isPending && add.variables?.productId === product.productId ? 'Adding…' : 'Add'}</span></button></div></div>
+                            <Link className='shop-product-preview' to={`/products/${encodeURIComponent(product.productId)}`} aria-label={`View ${product.name}`}><ProductImage product={product} /><span className={`shop-stock-badge${product.status === 'out_of_stock' ? ' shop-unavailable' : ''}`}>{product.status === 'in_stock' ? 'In stock' : 'Out of stock'}</span></Link>
+                            <div className='shop-product-copy'><p className='shop-product-category'>{product.categoryName ?? 'Everyday finds'}</p><h3><Link to={`/products/${encodeURIComponent(product.productId)}`}>{product.name}</Link></h3><p className='shop-product-seller'>Sold by {product.ownerName}</p><div className='shop-product-bottom'><strong>{money(product.price)}</strong><button className='shop-add-button' disabled={add.isPending || productsQuery.isPlaceholderData || product.status !== 'in_stock' || product.units < 1} onClick={() => addToBag(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17} /><span>{add.isPending && add.variables?.productId === product.productId ? 'Adding…' : 'Add'}</span></button></div></div>
                         </article>)}
                     </div>}
                     <div className='shop-pagination'><button disabled={page === 1 || productsQuery.isFetching} onClick={() => {updateParams({page: String(page - 1)}); document.getElementById('products')?.scrollIntoView()}}><ChevronLeft size={16} /> Previous</button><span>Page {page}</span><button disabled={productsQuery.isFetching || productsQuery.isError || products.length < 24} onClick={() => {updateParams({page: String(page + 1)}); document.getElementById('products')?.scrollIntoView()}}>Next <ChevronRight size={16} /></button></div>
@@ -149,9 +146,6 @@ export default function Dashboard(){
 
             {params.get('account') === 'signin' && !user && <AccountDialog onClose={() => updateParams({account: null})} />}
             {params.get('cart') === 'open' && <CartDrawer onClose={() => updateParams({cart: null})} onSignIn={() => updateParams({cart: null, account: 'signin'})} />}
-            {selected && <ShopDialog title={selected.name} onClose={() => setSelected(null)}>
-                <div className='shop-detail'><ProductImage product={selected} /><p className='shop-product-category'>{selected.categoryName ?? 'Everyday finds'}</p><strong className='shop-detail-price'>{money(selected.price)}</strong><p>{selected.description || 'No description has been provided for this product.'}</p><p className='shop-product-seller'>Sold by {selected.ownerName}</p><p>{selected.status === 'in_stock' ? `${selected.units} available` : 'Currently out of stock'}</p>{add.isError && <p className='shop-error' role='alert'>{add.error instanceof TypeError ? 'We could not update your bag. Please try again.' : add.error.message}</p>}{add.isSuccess && <p className='shop-notice' role='status'><Check size={17} /> Added to your bag.</p>}<button className='shop-button shop-button-dark shop-full-width' disabled={add.isPending || selected.status !== 'in_stock' || selected.units < 1} onClick={() => addToBag(selected)}><ShoppingBag size={18} />{add.isPending ? 'Adding…' : 'Add to bag'}</button></div>
-            </ShopDialog>}
             <ScrollRestoration />
         </div>
     )

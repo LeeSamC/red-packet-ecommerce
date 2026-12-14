@@ -1,13 +1,16 @@
 import {useEffect, type ReactNode} from 'react'
 import {ArrowLeft, Headphones, LayoutGrid, LockKeyhole, Package, ShoppingBag} from 'lucide-react'
-import {Link, Navigate, ScrollRestoration} from 'react-router-dom'
+import {Link, Navigate, ScrollRestoration, useLocation} from 'react-router-dom'
 import Navigation from '../../../components/Navigation'
 import {useAuthStore} from '../../../store/auth.store'
+import {getAuthRedirect} from '../auth.redirect'
 import '../../../pages/Dashboard.css'
 import '../pages/auth.css'
 
 export default function AuthLayout({mode, children}: {mode: 'login' | 'register'; children: ReactNode}){
     const user = useAuthStore(state => state.user)
+    const location = useLocation()
+    const redirectTo = getAuthRedirect(location.state)
     const registering = mode === 'register'
 
     useEffect(() => {
@@ -16,7 +19,7 @@ export default function AuthLayout({mode, children}: {mode: 'login' | 'register'
         return () => { document.title = previousTitle }
     }, [registering])
 
-    if(user) return <Navigate to='/' replace />
+    if(user) return <Navigate to={redirectTo} replace />
 
     return (
         <div className='e storefront auth-page'>
@@ -41,7 +44,7 @@ export default function AuthLayout({mode, children}: {mode: 'login' | 'register'
                             <p>{registering ? 'Create your Red Packet account and find something you’ll love.' : 'Sign in to your account. Your next good find is waiting.'}</p>
                         </div>
                         {children}
-                        <p className='auth-switch'>{registering ? 'Already have an account?' : 'New to Red Packet?'} <Link to={registering ? '/login' : '/register'}>{registering ? 'Sign in' : 'Create an account'}</Link></p>
+                        <p className='auth-switch'>{registering ? 'Already have an account?' : 'New to Red Packet?'} <Link to={registering ? '/login' : '/register'} state={{from: redirectTo}}>{registering ? 'Sign in' : 'Create an account'}</Link></p>
                         <p className='auth-session-note'><LockKeyhole size={14} aria-hidden='true' /> Your shopping bag stays with your account.</p>
                     </section>
                 </div>

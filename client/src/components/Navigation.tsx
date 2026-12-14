@@ -13,6 +13,10 @@ export function SideBarLinks({onNavigate}: {onNavigate?: () => void}) {
                 <House size={20} aria-hidden="true" />
                 Home
             </NavLink>
+            <NavLink to='/cart' onClick={onNavigate}>
+                <ShoppingBag size={20} aria-hidden='true' />
+                Your shopping bag
+            </NavLink>
         </nav>
     )
 }
@@ -115,7 +119,7 @@ export default function Navigation() {
                             <p className='wrap-break-word font-semibold'>{user.firstName} {user.lastName}</p>
                             <p className='wrap-break-word text-sm text-(--muted)'>@{user.username}</p>
                             <Link
-                                to='/?cart=open'
+                                to='/cart'
                                 className='mt-3 block rounded-md px-3 py-2 hover:bg-(--inset)'
                             >
                                 Your shopping bag
@@ -136,7 +140,7 @@ export default function Navigation() {
                         <span>Hello, welcome<br /><strong>Sign in / Register</strong></span>
                     </Link>
                 ))}
-                <Link to='/?cart=open' className='shop-nav-bag' aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}><span><ShoppingBag size={24} /><span className='shop-bag-count'>{itemCount > 99 ? '99+' : itemCount}</span></span><strong>Bag</strong></Link>
+                <Link to='/cart' className='shop-nav-bag' aria-current={location.pathname === '/cart' ? 'page' : undefined} aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}><span><ShoppingBag size={24} /><span className='shop-bag-count'>{itemCount > 99 ? '99+' : itemCount}</span></span><strong>Bag</strong></Link>
             </div>
 
             {signOutError && (

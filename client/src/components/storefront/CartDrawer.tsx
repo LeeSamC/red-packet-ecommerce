@@ -1,4 +1,5 @@
 import {Minus, Plus, ShoppingBag, Trash2} from 'lucide-react'
+import {Link} from 'react-router-dom'
 import {useGetCart, useEditCartItem, useDeleteCartItem} from '../../modules/cart/hooks/useCart'
 import {useAuthStore} from '../../store/auth.store'
 import ShopDialog from './ShopDialog'
@@ -40,6 +41,7 @@ export default function CartDrawer({onClose, onSignIn}: {onClose: () => void; on
                 {mutationError && <p role='alert' className='shop-error'>{mutationError instanceof TypeError ? 'We could not update your bag. Please try again.' : mutationError.message}</p>}
                 <div className='shop-cart-total'><span>Subtotal</span><strong>{price(items.reduce((sum, item) => sum + Number(item.product.price) * item.quantity, 0))}</strong></div>
                 <p className='shop-secure-note'>Your items are saved. Prices and availability may change.</p>
+                <Link className='shop-button shop-button-dark shop-full-width' to='/cart'>View full bag</Link>
                 <button className='shop-button shop-button-dark shop-full-width' onClick={onClose}>Continue shopping</button>
             </>}
         </ShopDialog>
